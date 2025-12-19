@@ -1,0 +1,7 @@
+export default function EmptyState() {
+  return (
+    <div className="text-center py-20 text-gray-500">
+      <p>No user found.</p>
+    </div>
+  );
+}
