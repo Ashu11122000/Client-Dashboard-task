@@ -1,6 +1,7 @@
-<<<<<<< HEAD
 # Client-Dashboard
+
 =======
+
 # Mini Client Dashboard
 
 npm create vite@latest client-dashboard
@@ -48,4 +49,3 @@ npx tailwindcss init -p
 - Pagination
 - Accessibility improvements
 - Unit tests
->>>>>>> bb514f8 (Initial commit)
