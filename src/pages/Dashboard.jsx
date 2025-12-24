@@ -1,45 +1,86 @@
-import { useEffect, useState } from "react";
+/**
+ * useDispatch: sends actions to Redux Store
+ * useSelector: reads data from Redux store
+ * fetchUsers: Redux async thunk that triggers API call
+ * useUI: Custom hook from Context API for global UI state
+ */
 
-import { getUsers } from "../components/Services/UserService";
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchUsers } from "../features/users/usersSlice";
+import { useUI } from "../context/UIContext";
+import { useDebounce } from "../hooks/useDbounce";
+import { usePagination } from "../hooks/usePagination";
 
 import Loader from "../components/Loader";
 import ErrorState from "../components/ErrorState";
 import EmptyState from "../components/EmptyState";
 import UserTable from "../components/UserTable";
 import UserDetails from "../components/UserDetails";
+import {
+  selectUsers,
+  selectUserLoading,
+  selectUsersError,
+} from "../features/users/userSelector";
 
 export default function Dashboard() {
-  const [users, setUsers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  /**
+   * dispatch is used to send actions to Redux store
+   */
+  const dispatch = useDispatch();
 
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  /**
+   * Read users slice from Redux store
+   */
+  const users = useSelector(selectUsers);
+  const loading = useSelector(selectUserLoading);
+  const error = useSelector(selectUsersError);
 
+  /**
+   * UI Context
+   */
+  const { openUserModal } = useUI();
+
+  /**
+   * Local state
+   */
   const [search, setSearch] = useState("");
 
+  /**
+   * Debounced search value
+   */
+  const debouncedSearch = useDebounce(search);
+
+  /**
+   * Fetch users on mount
+   */
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const data = await getUsers();
-        setUsers(data);
-      } catch (err) {
-        setError(err.message || "Failed to load users");
-      } finally {
-        setLoading(false);
-      }
-    };
+    dispatch(fetchUsers());
+  }, [dispatch]);
 
-    fetchUsers();
-  }, []);
+  /**
+   * Filter users (memoized)
+   */
+  const filteredUsers = useMemo(() => {
+    return users.filter((user) =>
+      user.name.toLowerCase().includes(debouncedSearch.toLowerCase())
+    );
+  }, [users, debouncedSearch]);
 
-  const handleUserClick = (user) => {
-    setSelectedUser(user);
-    setIsModalOpen(true);
-  };
+  /**
+   * Pagination (AFTER filteredUsers exists)
+   */
+  const { paginatedData, currentPage, totalPages, nextPage, prevPage } =
+    usePagination(filteredUsers, 5);
 
-  const filteredUsers = users.filter((user) =>
-    user.name.toLowerCase().includes(search.toLowerCase())
+  /**
+   * Stable click handler
+   */
+  const handleUserClick = useCallback(
+    (user) => {
+      openUserModal(user);
+    },
+    [openUserModal]
   );
 
   return (
@@ -48,6 +89,7 @@ export default function Dashboard() {
         Client Dashboard
       </h1>
 
+      {/* Search */}
       {!loading && !error && users.length > 0 && (
         <input
           type="text"
@@ -58,26 +100,44 @@ export default function Dashboard() {
         />
       )}
 
+      {/* Pagination Controls */}
+      {!loading && !error && filteredUsers.length > 0 && (
+        <div className="mb-4 flex items-center gap-3">
+          <button
+            onClick={prevPage}
+            className="rounded bg-gray-100 px-3 py-1 text-sm hover:bg-gray-200"
+          >
+            Prev
+          </button>
+
+          <span className="text-sm text-gray-600">
+            Page {currentPage} of {totalPages}
+          </span>
+
+          <button
+            onClick={nextPage}
+            className="rounded bg-gray-100 px-3 py-1 text-sm hover:bg-gray-200"
+          >
+            Next
+          </button>
+        </div>
+      )}
+
+      {/* UI States */}
       {loading && <Loader />}
-
       {error && <ErrorState message={error} />}
-
       {!loading && !error && users.length === 0 && <EmptyState />}
 
-      {!loading && !error && users.length > 0 && filteredUsers.length === 0 && (
+      {!loading && !error && filteredUsers.length === 0 && (
         <p className="text-sm text-gray-500 mt-4">No users found.</p>
       )}
 
       {!loading && !error && filteredUsers.length > 0 && (
-        <UserTable users={filteredUsers} onUserClick={handleUserClick} />
+        <UserTable users={paginatedData} onUserClick={handleUserClick} />
       )}
 
-      {isModalOpen && (
-        <UserDetails
-          user={selectedUser}
-          onClose={() => setIsModalOpen(false)}
-        />
-      )}
+      {/* User Details Modal */}
+      <UserDetails />
     </div>
   );
 }

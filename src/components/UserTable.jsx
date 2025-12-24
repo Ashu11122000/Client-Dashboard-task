@@ -1,4 +1,6 @@
-export default function UserTable({ users, onUserClick }) {
+import React from "react";
+
+function UserTable({ users, onUserClick }) {
   return (
     <div className="overflow-x-auto bg-white rounded-lg shadow">
       <table className="min-w-full border-collapse">
@@ -24,7 +26,7 @@ export default function UserTable({ users, onUserClick }) {
               <tr
                 key={user.id}
                 onClick={() => onUserClick(user)}
-                className="hover:bg-gray-50 cursor-pointer transition"
+                className="cursor-pointer hover:bg-gray-50 transition"
               >
                 <td className="px-6 py-4 text-sm text-gray-800">{user.name}</td>
                 <td className="px-6 py-4 text-sm text-gray-600">
@@ -49,3 +51,5 @@ export default function UserTable({ users, onUserClick }) {
     </div>
   );
 }
+
+export default React.memo(UserTable);
